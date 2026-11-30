@@ -9,8 +9,11 @@ COPY --from=silo /usr/bin/silo /usr/bin/mcli /usr/bin/
 
 # The minio symlink keeps the old binary path working for callers that still use it.
 # The minio user and group keep the uid, gid and home that the Alpine minio package created.
+# The entrypoint needs the util-linux setpriv: the BusyBox applet lacks --reuid
+# and the capability options. The check fails the build if BusyBox still wins.
 RUN apk add --no-cache ca-certificates \
-  bash curl date file rsync tar unzip xz shadow util-linux-misc \
+  bash curl date file rsync tar unzip xz shadow setpriv \
+  && setpriv --reuid 0 --regid 0 --clear-groups true \
   && ln -fs /usr/bin/mcli /usr/bin/mc \
   && ln -fs /usr/bin/silo /usr/bin/minio \
   && addgroup -S -g 101 minio \
